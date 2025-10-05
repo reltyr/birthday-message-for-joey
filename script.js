@@ -1,146 +1,75 @@
-const canvas = document.getElementById('fireworks');
+const message = document.getElementById('message');
+const heartfelt = document.getElementById('heartfelt');
+const button = document.getElementById('surpriseBtn');
+const card = document.querySelector('.card');
+const canvas = document.getElementById('confetti');
+const sfx = new Audio('sfx.mp3');
 const ctx = canvas.getContext('2d');
+
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-let fireworks = [];
-let particles = [];
+let confettiPieces = [];
 
-class Firework {
-    constructor(x, y) {
-        this.x = x;
-        this.y = canvas.height;
-        this.targetY = y;
-        this.speed = 3;
-        this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
-        this.exploded = false;
-    }
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
 
-    update() {
-        if (!this.exploded) {
-            this.y -= this.speed;
-            if (this.y <= this.targetY) {
-                this.explode();
-                this.exploded = true;
-            }
-        }
-    }
+function ConfettiPiece() {
+    this.x = random(0, canvas.width);
+    this.y = random(-canvas.height, 0);
+    this.size = random(5, 15);
+    this.speed = random(2, 5);
+    this.angle = random(0, 2 * Math.PI);
+    this.color = `hsl(${random(0, 360)}, 70%, 60%)`;
+}
 
-    draw() {
-        if (!this.exploded) {
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
-            ctx.fillStyle = this.color;
-            ctx.fill();
-        }
-    }
+ConfettiPiece.prototype.update = function() {
+    this.y += this.speed;
+    this.x += Math.sin(this.angle) * 2;
+    this.angle += 0.05;
 
-    explode() {
-        for (let i = 0; i < 50; i++) {
-            particles.push(new Particle(this.x, this.y, this.color));
-        }
+    if(this.y > canvas.height) {
+        this.y = -this.size;
+        this.x = random(0, canvas.width);
     }
 }
 
-class Particle {
-    constructor(x, y, color) {
-        this.x = x;
-        this.y = y;
-        this.color = color;
-        this.velocity = {
-            x: (Math.random() - 0.5) * 8,
-            y: (Math.random() - 0.5) * 8
-        };
-        this.alpha = 1;
-        this.decay = Math.random() * 0.02 + 0.01;
-    }
+ConfettiPiece.prototype.draw = function() {
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x, this.y, this.size, this.size);
+}
 
-    update() {
-        this.velocity.x *= 0.98;
-        this.velocity.y *= 0.98;
-        this.velocity.y += 0.1;
-        this.x += this.velocity.x;
-        this.y += this.velocity.y;
-        this.alpha -= this.decay;
-    }
-
-    draw() {
-        ctx.save();
-        ctx.globalAlpha = this.alpha;
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
-        ctx.fillStyle = this.color;
-        ctx.fill();
-        ctx.restore();
+function initConfetti(count = 100) {
+    confettiPieces = [];
+    for(let i = 0; i < count; i++) {
+        confettiPieces.push(new ConfettiPiece());
     }
 }
 
-function animate() {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    fireworks.forEach((firework, index) => {
-        firework.update();
-        firework.draw();
-        if (firework.exploded) {
-            fireworks.splice(index, 1);
-        }
+function animateConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    confettiPieces.forEach(p => {
+        p.update();
+        p.draw();
     });
-
-    particles.forEach((particle, index) => {
-        particle.update();
-        particle.draw();
-        if (particle.alpha <= 0) {
-            particles.splice(index, 1);
-        }
-    });
-
-    requestAnimationFrame(animate);
+    requestAnimationFrame(animateConfetti);
 }
 
-function launchFirework() {
-    const x = Math.random() * canvas.width;
-    const y = Math.random() * canvas.height * 0.5;
-    fireworks.push(new Firework(x, y));
-}
+button.addEventListener('click', () => {
+    sfx.play();
 
-const celebrateBtn = document.getElementById('celebrateBtn');
-let celebrating = false;
-let celebrateInterval;
+    message.textContent = "🎉 Happy Birthday, Joey! 🎂";
+    heartfelt.textContent = "I hope your special day is filled with joy, laughter, and unforgettable moments. You deserve all the happiness in the world!\nWishing you all the best for the next year ahead from your friend, Henry. (aka me lol)";
+    message.style.color = "#ff6b81";
+    card.classList.add('opened');
+    button.style.display = "none";
 
-celebrateBtn.addEventListener('click', () => {
-    if (!celebrating) {
-        celebrating = true;
-        celebrateBtn.textContent = '🎉 Amazing! 🎉';
-        
-        celebrateInterval = setInterval(() => {
-            launchFirework();
-        }, 200);
-        
-        setTimeout(() => {
-            clearInterval(celebrateInterval);
-            celebrating = false;
-            celebrateBtn.textContent = '🎊 Celebrate Again! 🎊';
-        }, 5000);
-    }
-});
-
-const cake = document.querySelector('.cake');
-cake.addEventListener('click', () => {
-    launchFirework();
+    initConfetti(150);
+    animateConfetti();
 });
 
 window.addEventListener('resize', () => {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 });
-
-animate();
-
-setTimeout(() => {
-    for (let i = 0; i < 3; i++) {
-        setTimeout(() => {
-            launchFirework();
-        }, i * 500);
-    }
-}, 1000);
